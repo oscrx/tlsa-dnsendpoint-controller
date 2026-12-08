@@ -80,8 +80,9 @@ jobs:
           annotations: ${{ steps.meta.outputs.annotations }}
           provenance: mode=max
           sbom: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # No layer cache, for the same reason as the Go cache above: CI builds
+          # on pull requests write the gha cache, and SLSA Build L3 requires that
+          # no other build can influence this one.
 
       # Pinned to an exact release: this action publishes no floating major
       # tag, so @v4 does not resolve.
@@ -125,6 +126,9 @@ jobs:
     # Only on tags: a manual dispatch publishes a moving image tag, but a chart
     # version has to correspond to a release.
     if: startsWith(github.ref, 'refs/tags/v')
+    outputs:
+      ref: ${{ steps.chart.outputs.ref }}
+      digest: ${{ steps.chart.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -206,10 +210,50 @@ jobs:
             echo "Pins image digest \`${IMAGE_DIGEST}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # SLSA Build L3 provenance. The BuildKit provenance attached to the image is
+  # written inside the build job, so a compromised build step could forge it.
+  # These reusable workflows run in their own jobs, isolated from the build, and
+  # sign the provenance with their own workflow identity, which the build
+  # cannot assume.
+  #
+  # Referenced by tag, not SHA: the generator verifies its own ref and refuses
+  # to run from a commit SHA. Renovate is told not to pin it.
+  image-provenance:
+    name: Image provenance
+    needs: image
+    permissions:
+      actions: read # To read the workflow path.
+      id-token: write # To sign the provenance.
+      packages: write # To upload the attestation.
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses]
+    with:
+      # Spelled out rather than env.IMAGE: env is not available in the with:
+      # of a reusable workflow call.
+      image: ghcr.io/${{ github.repository }}
+      digest: ${{ needs.image.outputs.digest }}
+      registry-username: ${{ github.actor }}
+    secrets:
+      registry-password: ${{ secrets.GITHUB_TOKEN }}
+
+  chart-provenance:
+    name: Chart provenance
+    needs: chart
+    permissions:
+      actions: read # To read the workflow path.
+      id-token: write # To sign the provenance.
+      packages: write # To upload the attestation.
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses]
+    with:
+      image: ${{ needs.chart.outputs.ref }}
+      digest: ${{ needs.chart.outputs.digest }}
+      registry-username: ${{ github.actor }}
+    secrets:
+      registry-password: ${{ secrets.GITHUB_TOKEN }}
+
   # Last, so a release page only appears once everything it points at exists.
   github-release:
     name: Create the GitHub release
-    needs: [image, chart]
+    needs: [image, chart, image-provenance, chart-provenance]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -69,6 +69,11 @@
       "automerge": true
     },
     {
+      "description": "The SLSA generator verifies that it is referenced by a release tag and refuses to run from a commit SHA, so it is the one action that stays on a tag.",
+      "matchPackageNames": ["slsa-framework/slsa-github-generator"],
+      "pinDigests": false
+    },
+    {
       "description": "The chart's image.tag is empty on purpose so it follows appVersion. A digest written there renders as repo:@sha256:..., which is not a valid reference. Pinning the chart to a digest has to happen at release time anyway, because the digest does not exist until the image is pushed.",
       "matchManagers": ["helm-values"],
       "pinDigests": false
