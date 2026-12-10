@@ -1,5 +1,7 @@
 # tlsa-dnsendpoint-controller
 
+[![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](https://slsa.dev)
+
 Publishes TLSA (DANE, RFC 6698) records for cert-manager Certificates by writing
 external-dns `DNSEndpoint` resources.
 
@@ -420,8 +422,18 @@ make image    # single-platform image for the host
 
 CI runs the same checks on every push and pull request, plus a two-platform image
 build to catch cross-compilation breakage. Images are published only from
-`release.yaml`, on a `v*` tag or a manual dispatch: multi-arch, with provenance,
-an SBOM, and a keyless cosign signature.
+`release.yaml`, on a `v*` tag or a manual dispatch: multi-arch, with an SBOM, a
+keyless cosign signature, and SLSA Build L3 provenance. The chart gets the same
+signature and provenance. To verify either with
+[slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
+
+```bash
+slsa-verifier verify-image ghcr.io/oscrx/tlsa-dnsendpoint-controller@sha256:<digest> --source-uri github.com/oscrx/tlsa-dnsendpoint-controller --source-tag vx.y.z
+```
+
+```bash
+slsa-verifier verify-image ghcr.io/oscrx/charts/tlsa-dnsendpoint-controller@sha256:<digest> --source-uri github.com/oscrx/tlsa-dnsendpoint-controller --source-tag vx.y.z
+```
 
 To cut a release from a clean `main`:
 
