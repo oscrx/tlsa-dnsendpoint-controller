@@ -41,7 +41,7 @@ kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/external-dns/
 
 # 3. This controller.
 helm install tlsa oci://ghcr.io/oscrx/charts/tlsa-dnsendpoint-controller \
-  --version 0.2.9 \
+  --version 0.2.10 \
   --namespace cert-manager
 ```
 
@@ -281,7 +281,7 @@ The chart is published as an OCI artifact:
 
 ```bash
 helm install tlsa oci://ghcr.io/oscrx/charts/tlsa-dnsendpoint-controller \
-  --version 0.2.9 \
+  --version 0.2.10 \
   --namespace cert-manager
 ```
 
@@ -302,7 +302,7 @@ kubectl apply -f deploy/deployment.yaml
 These are the minimal equivalent of the chart's defaults, maintained by hand, so
 prefer the chart if you want to change anything.
 
-The Deployment references `ghcr.io/oscrx/tlsa-dnsendpoint-controller:0.2.9`,
+The Deployment references `ghcr.io/oscrx/tlsa-dnsendpoint-controller:0.2.10`,
 published multi-arch and cosign-signed by the release workflow. To build locally:
 
 ```bash
